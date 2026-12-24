@@ -6,13 +6,14 @@ const CATEGORIES = Object.freeze([
   'Night Suit',
   'Pair',
   'Bottle',
+  'Lunch Box',
+  'Milk Bottle',
 ]);
 
 const BOTTLE_TYPES = Object.freeze([
   'Elephant',
   'Sheep',
   'Panda',
-  'Mug',
   'Tumbler',
   'Coffee Mug',
   '250 ml',
@@ -20,16 +21,16 @@ const BOTTLE_TYPES = Object.freeze([
 ]);
 
 const SIZE_OPTIONS = Object.freeze([
-  '1 Year',
-  '2 Years',
-  '3 Years',
-  '4 Years',
-  '5 Years',
-  '6 Years',
-  '7 Years',
-  '8 Years',
-  '9 Years',
-  '10 Years',
+  '1-2 Year',
+  '2-3 Years',
+  '3-4 Years',
+  '4-5 Years',
+  '5-6 Years',
+  '6-7 Years',
+  '7-8 Years',
+  '8-9 Years',
+  '9-10 Years',
+  '10-11 Years',
 ]);
 
 const PAYMENT_MODES = Object.freeze([
