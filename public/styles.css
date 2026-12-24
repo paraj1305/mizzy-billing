@@ -10,6 +10,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
 }
 
 body {
@@ -19,7 +20,9 @@ body {
   color: var(--color-text);
   background-color: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Accessibility Helpers */
@@ -56,6 +59,7 @@ body {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .topbar-inner {
@@ -161,7 +165,8 @@ body {
   left: 0;
   right: 0;
   z-index: 40;
-  height: var(--mobile-nav-height);
+  min-height: var(--mobile-nav-height);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background-color: var(--color-surface);
   border-top: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
@@ -1564,7 +1569,118 @@ body {
   }
 
   .app-main {
-    padding: var(--space-4) var(--space-3) calc(var(--mobile-nav-height) + var(--space-6));
+    padding: var(--space-4) var(--space-3) calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + var(--space-8));
+  }
+
+  .view-header {
+    align-items: stretch;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .view-controls {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .view-controls > .btn,
+  .view-controls > .select,
+  .view-controls > .export-menu {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .export-menu > .btn {
+    width: 100%;
+  }
+
+  .export-dropdown {
+    left: 0;
+    right: 0;
+    min-width: 0;
+  }
+
+  .card-header > .btn {
+    flex-shrink: 0;
+  }
+
+  #clear-filters-btn {
+    border-color: var(--color-border);
+    background-color: var(--color-surface-muted);
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+
+  /* Prevent iOS Safari auto-zoom on form focus & improve touch targets */
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .btn {
+    min-height: 42px;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .pill-label {
+    min-height: 44px;
+  }
+
+  .item-bottle-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .item-bottle-control {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+
+  .mobile-bill-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mobile-bill-actions > [data-action-pdf] {
+    grid-column: span 2;
+  }
+
+  .modal-backdrop {
+    padding: var(--space-2);
+    align-items: flex-end;
+  }
+
+  .modal {
+    max-height: 92dvh;
+    border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
+  }
+
+  .modal-body {
+    padding: var(--space-4);
+  }
+
+  .modal-footer {
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modal-footer > .btn {
+    flex: 1;
+  }
+
+  .toast-container {
+    top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px) + var(--space-2));
+    left: var(--space-3);
+    right: var(--space-3);
+    max-width: none;
   }
 
   .dashboard-grid {
@@ -1625,7 +1741,29 @@ body {
   }
 
   .brand-logo {
-    height: 34px;
+    height: 38px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .kpi-card {
+    padding: var(--space-3);
+  }
+
+  .kpi-value {
+    font-size: var(--text-xl);
+  }
+
+  .install-app-btn {
+    padding: 0.4rem 0.65rem;
+  }
+
+  .topbar-inner {
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
   }
 }
 

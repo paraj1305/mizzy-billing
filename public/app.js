@@ -773,7 +773,14 @@ async function handleBillSubmit(event) {
     }
 
     resetBillForm();
-    openBillPreviewModal(savedBill);
+    if (wasEditing) {
+      switchView('bills');
+    } else {
+      const nameInput = document.getElementById('customer-name');
+      if (nameInput && window.innerWidth > 768) {
+        nameInput.focus();
+      }
+    }
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
@@ -1188,10 +1195,50 @@ function bindEvents() {
   document.getElementById('confirm-delete-btn').addEventListener('click', handleConfirmDelete);
 }
 
+/* ==================== PWA INSTALL & SERVICE WORKER ==================== */
+
+let deferredInstallPrompt = null;
+
+function setupPwa() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Service worker registration optional if unsupported
+    });
+  }
+
+  const installBtn = document.getElementById('install-app-btn');
+  if (!installBtn) return;
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installBtn.classList.remove('is-hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installBtn.classList.add('is-hidden');
+    showToast('Mizzy Billing installed on your device!', 'success');
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch {
+      // ignore dismissed prompt
+    }
+    deferredInstallPrompt = null;
+    installBtn.classList.add('is-hidden');
+  });
+}
+
 /* ==================== BOOTSTRAP ==================== */
 
 async function init() {
   bindEvents();
+  setupPwa();
   try {
     const meta = await apiFetch('/api/meta');
     state.categories = meta.categories || state.categories;

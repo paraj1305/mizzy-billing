@@ -38,6 +38,7 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 const db = initDb(DB_PATH);
@@ -177,9 +178,15 @@ function serveStaticFile(res, urlPath) {
 
     const ext = path.extname(fullPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const extraHeaders = {};
+    if (path.basename(fullPath) === 'sw.js') {
+      extraHeaders['Service-Worker-Allowed'] = '/';
+      extraHeaders['Cache-Control'] = 'no-store';
+    }
     res.writeHead(200, {
       'Content-Type': contentType,
       'Cache-Control': 'no-cache',
+      ...extraHeaders,
     });
     fs.createReadStream(fullPath).pipe(res);
   });
