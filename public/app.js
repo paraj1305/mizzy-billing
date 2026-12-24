@@ -6,7 +6,9 @@ const state = {
   view: 'dashboard',
   categories: ['Bottom', 'Top', 'Night Suit', 'Pair', 'Bottle'],
   bottleTypes: ['Elephant', 'Sheep', 'Panda', 'Mug', 'Tumbler', 'Coffee Mug', '250 ml', 'School Bottle'],
+  sizeOptions: ['1 Year', '2 Years', '3 Years', '4 Years', '5 Years', '6 Years', '7 Years', '8 Years', '9 Years', '10 Years'],
   paymentModes: ['UPI', 'Cash', 'Card'],
+  authenticated: false,
   settings: {
     stall_name: 'Mizzy Kids Essentials',
     event_name: 'Clothes | Water Bottles | Lunch Boxes | Ethnic Wear',
@@ -116,12 +118,18 @@ function showToast(message, type = 'info') {
 
 async function apiFetch(url, options = {}) {
   const response = await fetch(url, {
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),
     },
     ...options,
   });
+
+  if (response.status === 401 && !url.startsWith('/api/auth/')) {
+    showPinLockScreen();
+    throw new Error('Please unlock with your 4-digit PIN.');
+  }
 
   if (!response.ok) {
     let errMsg = `Request failed (${response.status})`;
@@ -365,8 +373,11 @@ function renderEmptyBillsHtml(title, desc) {
 function renderItemBadgesHtml(items) {
   return items
     .map((item) => {
-      const subtype = item.bottle_type ? ` · ${escapeHtml(item.bottle_type)}` : '';
-      return `<span class="badge ${categoryBadgeClass(item.category)}" title="${escapeHtml(item.product_title)} (${item.quantity})">${escapeHtml(item.category)}${subtype} ×${item.quantity}</span>`;
+      const extras = [];
+      if (item.bottle_type) extras.push(escapeHtml(item.bottle_type));
+      if (item.size) extras.push(escapeHtml(item.size));
+      const extraText = extras.length ? ` · ${extras.join(' · ')}` : '';
+      return `<span class="badge ${categoryBadgeClass(item.category)}" title="${escapeHtml(item.product_title)} (${item.quantity})">${escapeHtml(item.category)}${extraText} ×${item.quantity}</span>`;
     })
     .join('');
 }
@@ -506,6 +517,7 @@ function createItemRowElement(initial = {}) {
 
   const selectedCategory = initial.category || state.categories[0];
   const selectedBottle = initial.bottle_type || '';
+  const selectedSize = initial.size || '';
   const isBottle = selectedCategory === 'Bottle';
 
   const categoryOptions = state.categories
@@ -514,6 +526,15 @@ function createItemRowElement(initial = {}) {
         `<option value="${escapeHtml(cat)}"${cat === selectedCategory ? ' selected' : ''}>${escapeHtml(cat)}</option>`
     )
     .join('');
+
+  const sizeOptionsHtml =
+    '<option value="">Optional</option>' +
+    state.sizeOptions
+      .map(
+        (sz) =>
+          `<option value="${escapeHtml(sz)}"${sz === selectedSize ? ' selected' : ''}>${escapeHtml(sz)}</option>`
+      )
+      .join('');
 
   const bottleOptions =
     '<option value="">-- Optional: Select bottle type --</option>' +
@@ -551,6 +572,13 @@ function createItemRowElement(initial = {}) {
         <label class="field-label" for="${rowUid}-cat">Category <span class="required-mark">*</span></label>
         <select id="${rowUid}-cat" class="select" data-field="category">
           ${categoryOptions}
+        </select>
+      </div>
+
+      <div class="field item-field-size">
+        <label class="field-label" for="${rowUid}-size">Size <span class="optional-tag">(opt.)</span></label>
+        <select id="${rowUid}-size" class="select" data-field="size">
+          ${sizeOptionsHtml}
         </select>
       </div>
 
@@ -714,10 +742,12 @@ function collectBillPayload() {
   const items = Array.from(document.querySelectorAll('#items-container .item-card')).map((row) => {
     const category = row.querySelector('[data-field="category"]').value;
     const bottleVal = row.querySelector('[data-field="bottle_type"]').value;
+    const sizeVal = row.querySelector('[data-field="size"]').value;
     return {
       product_title: row.querySelector('[data-field="product_title"]').value.trim(),
       category,
       bottle_type: category === 'Bottle' && bottleVal ? bottleVal : null,
+      size: sizeVal || null,
       quantity: Number.parseInt(row.querySelector('[data-field="quantity"]').value, 10),
       unit_price: Number(row.querySelector('[data-field="unit_price"]').value),
     };
@@ -817,6 +847,7 @@ function openBillPreviewModal(bill) {
         <td>
           <span class="badge ${categoryBadgeClass(item.category)}">${escapeHtml(item.category)}</span>
           ${item.bottle_type ? `<span class="badge badge-subtype">${escapeHtml(item.bottle_type)}</span>` : ''}
+          ${item.size ? `<span class="badge badge-subtype">${escapeHtml(item.size)}</span>` : ''}
         </td>
         <td class="text-right tabular-nums">${item.quantity}</td>
         <td class="text-right tabular-nums">${escapeHtml(formatMoney(item.unit_price))}</td>
@@ -927,6 +958,7 @@ function openSettingsModal() {
   document.getElementById('setting-prefix').value = state.settings.invoice_prefix || 'INV';
   document.getElementById('setting-address').value = state.settings.address || '';
   document.getElementById('setting-footer').value = state.settings.footer_note || '';
+  document.getElementById('setting-new-pin').value = '';
   openModal('settings-modal');
 }
 
@@ -936,6 +968,11 @@ async function handleSettingsSubmit(event) {
   btn.disabled = true;
 
   try {
+    const newPin = document.getElementById('setting-new-pin').value.trim();
+    if (newPin && !/^\d{4}$/.test(newPin)) {
+      throw new Error('New PIN must be exactly 4 digits.');
+    }
+
     const updated = await apiFetch('/api/settings', {
       method: 'PUT',
       body: JSON.stringify({
@@ -949,10 +986,18 @@ async function handleSettingsSubmit(event) {
         footer_note: document.getElementById('setting-footer').value.trim(),
       }),
     });
+
+    if (newPin) {
+      await apiFetch('/api/auth/pin', {
+        method: 'PUT',
+        body: JSON.stringify({ new_pin: newPin }),
+      });
+    }
+
     state.settings = updated;
     updateBrandHeader();
     closeModal('settings-modal');
-    showToast('Stall settings saved.', 'success');
+    showToast(newPin ? 'Settings and PIN updated!' : 'Stall settings saved.', 'success');
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
@@ -1190,9 +1235,93 @@ function bindEvents() {
   document.getElementById('print-bill-btn').addEventListener('click', () => {
     window.print();
   });
+  document.getElementById('lock-app-btn').addEventListener('click', handleLockApp);
+  document.getElementById('pin-form').addEventListener('submit', handlePinUnlock);
   document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
   document.getElementById('settings-form').addEventListener('submit', handleSettingsSubmit);
   document.getElementById('confirm-delete-btn').addEventListener('click', handleConfirmDelete);
+}
+
+/* ==================== PIN LOCK AUTH ==================== */
+
+function showPinLockScreen() {
+  state.authenticated = false;
+  document.getElementById('pin-error').classList.add('is-hidden');
+  document.getElementById('pin-input').value = '';
+  document.getElementById('pin-lock-screen').classList.remove('is-hidden');
+  window.setTimeout(() => {
+    const pinInput = document.getElementById('pin-input');
+    if (pinInput) pinInput.focus();
+  }, 50);
+}
+
+function hidePinLockScreen() {
+  state.authenticated = true;
+  document.getElementById('pin-lock-screen').classList.add('is-hidden');
+  document.getElementById('pin-error').classList.add('is-hidden');
+  document.getElementById('pin-input').value = '';
+}
+
+async function handlePinUnlock(event) {
+  event.preventDefault();
+  const pinInput = document.getElementById('pin-input');
+  const pinError = document.getElementById('pin-error');
+  const submitBtn = document.getElementById('pin-submit-btn');
+  const pin = pinInput.value.trim();
+
+  if (!/^\d{4}$/.test(pin)) {
+    pinError.textContent = 'Please enter a 4-digit numeric PIN.';
+    pinError.classList.remove('is-hidden');
+    pinInput.focus();
+    return;
+  }
+
+  submitBtn.disabled = true;
+  pinError.classList.add('is-hidden');
+
+  try {
+    await apiFetch('/api/auth/unlock', {
+      method: 'POST',
+      body: JSON.stringify({ pin }),
+    });
+    hidePinLockScreen();
+    await loadAppData();
+    showToast('Unlocked!', 'success');
+  } catch (err) {
+    pinError.textContent = err.message || 'Incorrect PIN.';
+    pinError.classList.remove('is-hidden');
+    pinInput.value = '';
+    pinInput.focus();
+  } finally {
+    submitBtn.disabled = false;
+  }
+}
+
+async function handleLockApp() {
+  try {
+    await apiFetch('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // ignore logout error and lock locally
+  }
+  showPinLockScreen();
+}
+
+async function loadAppData() {
+  try {
+    const meta = await apiFetch('/api/meta');
+    state.categories = meta.categories || state.categories;
+    state.bottleTypes = meta.bottle_types || state.bottleTypes;
+    state.sizeOptions = meta.size_options || state.sizeOptions;
+    state.paymentModes = meta.payment_modes || state.paymentModes;
+    state.settings = { ...state.settings, ...(meta.settings || {}) };
+  } catch (err) {
+    showToast(`Could not load config: ${err.message}`, 'error');
+  }
+
+  updateBrandHeader();
+  populateStaticSelects();
+  resetBillForm();
+  await loadDashboard();
 }
 
 /* ==================== PWA INSTALL & SERVICE WORKER ==================== */
@@ -1239,20 +1368,18 @@ function setupPwa() {
 async function init() {
   bindEvents();
   setupPwa();
-  try {
-    const meta = await apiFetch('/api/meta');
-    state.categories = meta.categories || state.categories;
-    state.bottleTypes = meta.bottle_types || state.bottleTypes;
-    state.paymentModes = meta.payment_modes || state.paymentModes;
-    state.settings = { ...state.settings, ...(meta.settings || {}) };
-  } catch (err) {
-    showToast(`Could not load config: ${err.message}`, 'error');
-  }
 
-  updateBrandHeader();
-  populateStaticSelects();
-  resetBillForm();
-  await loadDashboard();
+  try {
+    const auth = await apiFetch('/api/auth/status');
+    if (auth && auth.authenticated) {
+      hidePinLockScreen();
+      await loadAppData();
+    } else {
+      showPinLockScreen();
+    }
+  } catch {
+    showPinLockScreen();
+  }
 }
 
 init();

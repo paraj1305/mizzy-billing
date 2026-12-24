@@ -2,14 +2,38 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const {
   CATEGORIES,
   BOTTLE_TYPES,
+  SIZE_OPTIONS,
   PAYMENT_MODES,
   DISCOUNT_TYPES,
   DEFAULT_SETTINGS,
 } = require('./constants');
+
+const PIN_SETTING_KEY = 'app_pin_hash';
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function hashPin(pin, salt = crypto.randomBytes(16).toString('hex')) {
+  const derived = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function checkPinHash(pin, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, expectedHex] = storedHash.split(':');
+  if (!salt || !expectedHex) return false;
+  const actualBuf = crypto.scryptSync(String(pin), salt, 32);
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  if (actualBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+function hashSessionToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 
 const DATA_DIR =
   process.env.RAILWAY_VOLUME_MOUNT_PATH ||
@@ -67,10 +91,17 @@ function initDb(dbPath = DB_PATH) {
       product_title TEXT NOT NULL,
       category TEXT NOT NULL,
       bottle_type TEXT DEFAULT NULL,
+      size TEXT DEFAULT NULL,
       quantity INTEGER NOT NULL DEFAULT 1,
       unit_price REAL NOT NULL DEFAULT 0,
       line_total REAL NOT NULL DEFAULT 0,
       FOREIGN KEY (bill_id) REFERENCES bills(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_bills_date ON bills(bill_date);
@@ -79,6 +110,12 @@ function initDb(dbPath = DB_PATH) {
     CREATE INDEX IF NOT EXISTS idx_bill_items_category ON bill_items(category);
   `);
 
+  // Idempotent migration: add size column to existing databases without losing data
+  const itemColumns = db.prepare('PRAGMA table_info(bill_items)').all();
+  if (!itemColumns.some((col) => col.name === 'size')) {
+    db.exec('ALTER TABLE bill_items ADD COLUMN size TEXT DEFAULT NULL;');
+  }
+
   const insertSetting = db.prepare(
     'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)'
   );
@@ -86,11 +123,75 @@ function initDb(dbPath = DB_PATH) {
     insertSetting.run(key, String(value));
   }
 
+  // Ensure default 4-digit PIN is hashed and stored securely (never exposed to clients)
+  const existingPin = db.prepare('SELECT value FROM settings WHERE key = ?').get(PIN_SETTING_KEY);
+  const envPin = String(process.env.APP_PIN || '').trim();
+  if (!existingPin) {
+    const initialPin = /^\d{4}$/.test(envPin) ? envPin : '1501';
+    insertSetting.run(PIN_SETTING_KEY, hashPin(initialPin));
+  } else if (/^\d{4}$/.test(envPin) && !checkPinHash(envPin, existingPin.value)) {
+    db.prepare('UPDATE settings SET value = ? WHERE key = ?').run(hashPin(envPin), PIN_SETTING_KEY);
+  }
+
+  // Clean expired sessions on startup
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date().toISOString());
+
   return db;
 }
 
+function verifyPin(db, candidatePin) {
+  const clean = String(candidatePin ?? '').trim();
+  if (!/^\d{4}$/.test(clean)) return false;
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(PIN_SETTING_KEY);
+  if (!row) return false;
+  return checkPinHash(clean, row.value);
+}
+
+function updatePin(db, newPin) {
+  const clean = String(newPin ?? '').trim();
+  if (!/^\d{4}$/.test(clean)) {
+    const err = new Error('PIN must be exactly 4 digits.');
+    err.statusCode = 400;
+    throw err;
+  }
+  db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+  ).run(PIN_SETTING_KEY, hashPin(clean));
+  return true;
+}
+
+function createSession(db) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const now = new Date();
+  const expires = new Date(now.getTime() + SESSION_DURATION_MS);
+  db.prepare('INSERT INTO sessions (token_hash, created_at, expires_at) VALUES (?, ?, ?)').run(
+    hashSessionToken(token),
+    now.toISOString(),
+    expires.toISOString()
+  );
+  return { token, expiresAt: expires.toISOString(), maxAgeSeconds: Math.floor(SESSION_DURATION_MS / 1000) };
+}
+
+function validateSession(db, token) {
+  if (!token || typeof token !== 'string' || token.length < 32) return false;
+  const row = db
+    .prepare('SELECT expires_at FROM sessions WHERE token_hash = ?')
+    .get(hashSessionToken(token));
+  if (!row) return false;
+  if (row.expires_at <= new Date().toISOString()) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashSessionToken(token));
+    return false;
+  }
+  return true;
+}
+
+function deleteSession(db, token) {
+  if (!token) return;
+  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashSessionToken(token));
+}
+
 function getSettings(db) {
-  const rows = db.prepare('SELECT key, value FROM settings').all();
+  const rows = db.prepare('SELECT key, value FROM settings WHERE key != ?').all(PIN_SETTING_KEY);
   const result = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
     result[row.key] = row.value;
@@ -171,6 +272,7 @@ function normalizeAndValidateBill(payload) {
     const productTitle = String(raw.product_title ?? '').trim();
     const category = String(raw.category ?? '').trim();
     let bottleType = raw.bottle_type ? String(raw.bottle_type).trim() : null;
+    let size = raw.size ? String(raw.size).trim() : null;
     const quantity = Number.parseInt(raw.quantity, 10);
     const unitPrice = Number(raw.unit_price);
 
@@ -195,6 +297,14 @@ function normalizeAndValidateBill(payload) {
       bottleType = null;
     }
 
+    if (size) {
+      if (!SIZE_OPTIONS.includes(size)) {
+        errors.push(`Item #${rowNo}: Invalid size selected.`);
+      }
+    } else {
+      size = null;
+    }
+
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
       errors.push(`Item #${rowNo}: Quantity must be between 1 and 999.`);
     }
@@ -208,6 +318,7 @@ function normalizeAndValidateBill(payload) {
       product_title: productTitle,
       category,
       bottle_type: bottleType,
+      size,
       quantity,
       unit_price: roundMoney(unitPrice),
       line_total: lineTotal,
@@ -273,7 +384,7 @@ function attachItemsToBills(db, bills) {
   const placeholders = ids.map(() => '?').join(',');
   const items = db
     .prepare(
-      `SELECT id, bill_id, product_title, category, bottle_type, quantity, unit_price, line_total
+      `SELECT id, bill_id, product_title, category, bottle_type, size, quantity, unit_price, line_total
        FROM bill_items
        WHERE bill_id IN (${placeholders})
        ORDER BY id ASC`
@@ -345,8 +456,8 @@ function createBill(db, payload) {
 
     const insertItem = db.prepare(`
       INSERT INTO bill_items (
-        bill_id, product_title, category, bottle_type, quantity, unit_price, line_total
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        bill_id, product_title, category, bottle_type, size, quantity, unit_price, line_total
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     for (const item of data.items) {
@@ -355,6 +466,7 @@ function createBill(db, payload) {
         item.product_title,
         item.category,
         item.bottle_type,
+        item.size,
         item.quantity,
         item.unit_price,
         item.line_total
@@ -416,8 +528,8 @@ function updateBill(db, id, payload) {
 
     const insertItem = db.prepare(`
       INSERT INTO bill_items (
-        bill_id, product_title, category, bottle_type, quantity, unit_price, line_total
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        bill_id, product_title, category, bottle_type, size, quantity, unit_price, line_total
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     for (const item of data.items) {
@@ -426,6 +538,7 @@ function updateBill(db, id, payload) {
         item.product_title,
         item.category,
         item.bottle_type,
+        item.size,
         item.quantity,
         item.unit_price,
         item.line_total
@@ -475,10 +588,14 @@ function listBills(db, filters = {}) {
       b.mobile_no LIKE ? OR
       EXISTS (
         SELECT 1 FROM bill_items bi2
-        WHERE bi2.bill_id = b.id AND (bi2.product_title LIKE ? OR COALESCE(bi2.bottle_type, '') LIKE ?)
+        WHERE bi2.bill_id = b.id AND (
+          bi2.product_title LIKE ? OR
+          COALESCE(bi2.bottle_type, '') LIKE ? OR
+          COALESCE(bi2.size, '') LIKE ?
+        )
       )
     )`);
-    params.push(q, q, q, q, q);
+    params.push(q, q, q, q, q, q);
   }
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -640,6 +757,11 @@ function getDashboardStats(db, dateFilter = '') {
 module.exports = {
   DB_PATH,
   initDb,
+  verifyPin,
+  updatePin,
+  createSession,
+  validateSession,
+  deleteSession,
   getSettings,
   updateSettings,
   createBill,

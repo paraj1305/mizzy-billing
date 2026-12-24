@@ -289,6 +289,7 @@ function generateBillsExcel(bills, settings = {}) {
     { width: 28 }, // Product Title
     { width: 14 }, // Category
     { width: 16 }, // Bottle Type
+    { width: 11 }, // Size
     { width: 9 },  // Qty
     { width: 14 }, // Unit Price
     { width: 15 }, // Line Total
@@ -303,7 +304,7 @@ function generateBillsExcel(bills, settings = {}) {
       height: 24,
       cells: [
         'Invoice No', 'Date', 'Customer Name', 'Mobile No', 'Product Title',
-        'Category', 'Bottle Type', 'Qty', 'Rate (Rs.)', 'Amount (Rs.)', 'Payment Mode',
+        'Category', 'Bottle Type', 'Size', 'Qty', 'Rate (Rs.)', 'Amount (Rs.)', 'Payment Mode',
       ].map((label) => ({ value: label, style: 1 })),
     },
   ];
@@ -328,6 +329,7 @@ function generateBillsExcel(bills, settings = {}) {
           { value: item.product_title, style: 3 },
           { value: item.category, style: 3 },
           { value: item.bottle_type || '', style: 3 },
+          { value: item.size || '', style: 4 },
           { value: qty, type: 'number', style: 4 },
           { value: Number(item.unit_price || 0), type: 'number', style: 2 },
           { value: amt, type: 'number', style: 2 },
@@ -341,6 +343,7 @@ function generateBillsExcel(bills, settings = {}) {
     height: 24,
     cells: [
       { value: 'TOTAL', style: 5 },
+      { value: '', style: 5 },
       { value: '', style: 5 },
       { value: '', style: 5 },
       { value: '', style: 5 },

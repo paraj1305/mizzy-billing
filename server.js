@@ -9,11 +9,17 @@ const { URL } = require('node:url');
 const {
   CATEGORIES,
   BOTTLE_TYPES,
+  SIZE_OPTIONS,
   PAYMENT_MODES,
 } = require('./constants');
 const {
   DB_PATH,
   initDb,
+  verifyPin,
+  updatePin,
+  createSession,
+  validateSession,
+  deleteSession,
   getSettings,
   updateSettings,
   createBill,
@@ -25,6 +31,38 @@ const {
 } = require('./db');
 const { generateInvoicePdf, generateBillsReportPdf } = require('./pdf');
 const { generateBillsExcel } = require('./excel');
+
+const SESSION_COOKIE_NAME = 'mizzy_session';
+const failedPinAttempts = new Map(); // ip -> { count, lockUntil }
+
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const result = {};
+  header.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx === -1) return;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) result[key] = decodeURIComponent(val);
+  });
+  return result;
+}
+
+function getClientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.socket.remoteAddress || 'unknown';
+}
+
+function isRequestAuthenticated(req) {
+  const cookies = parseCookies(req);
+  return validateSession(db, cookies[SESSION_COOKIE_NAME]);
+}
+
+function buildSessionCookie(token, maxAgeSeconds, req) {
+  const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+  const securePart = isHttps ? '; Secure' : '';
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${securePart}`;
+}
 
 const PORT = Number(process.env.PORT || 3456);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -113,6 +151,7 @@ function buildCsvExport(bills) {
     'Product Title',
     'Category',
     'Bottle Type',
+    'Size',
     'Qty',
     'Unit Price',
     'Line Total',
@@ -135,6 +174,7 @@ function buildCsvExport(bills) {
           item.product_title,
           item.category,
           item.bottle_type || '',
+          item.size || '',
           item.quantity,
           item.unit_price.toFixed(2),
           item.line_total.toFixed(2),
@@ -196,11 +236,93 @@ async function handleApi(req, res, parsedUrl) {
   const { pathname, searchParams } = parsedUrl;
   const method = req.method || 'GET';
 
+  // Public health check for cloud hosts (Render/Railway)
+  if (method === 'GET' && pathname === '/api/health') {
+    sendJson(res, 200, { ok: true });
+    return true;
+  }
+
+  // Auth status
+  if (method === 'GET' && pathname === '/api/auth/status') {
+    sendJson(res, 200, { authenticated: isRequestAuthenticated(req) });
+    return true;
+  }
+
+  // Unlock with 4-digit PIN (basic IP rate limiting)
+  if (method === 'POST' && pathname === '/api/auth/unlock') {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const record = failedPinAttempts.get(ip);
+    if (record && record.lockUntil > now) {
+      const waitSec = Math.ceil((record.lockUntil - now) / 1000);
+      sendError(res, 429, `Too many wrong attempts. Try again in ${waitSec}s.`);
+      return true;
+    }
+
+    const body = await readJsonBody(req);
+    const pin = String(body.pin ?? '').trim();
+    if (!verifyPin(db, pin)) {
+      const nextCount = (record ? record.count : 0) + 1;
+      const lockUntil = nextCount >= 5 ? now + 30 * 1000 : 0;
+      failedPinAttempts.set(ip, { count: nextCount >= 5 ? 0 : nextCount, lockUntil });
+      sendError(
+        res,
+        401,
+        lockUntil
+          ? 'Too many wrong attempts. Locked for 30 seconds.'
+          : 'Incorrect 4-digit PIN. Please try again.'
+      );
+      return true;
+    }
+
+    failedPinAttempts.delete(ip);
+    const session = createSession(db);
+    const payload = JSON.stringify({ authenticated: true });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(payload),
+      'Set-Cookie': buildSessionCookie(session.token, session.maxAgeSeconds, req),
+      'Cache-Control': 'no-store',
+    });
+    res.end(payload);
+    return true;
+  }
+
+  // Lock / logout
+  if (method === 'POST' && pathname === '/api/auth/logout') {
+    const cookies = parseCookies(req);
+    deleteSession(db, cookies[SESSION_COOKIE_NAME]);
+    const payload = JSON.stringify({ authenticated: false });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(payload),
+      'Set-Cookie': `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+      'Cache-Control': 'no-store',
+    });
+    res.end(payload);
+    return true;
+  }
+
+  // Require authenticated PIN session for all other API endpoints
+  if (!isRequestAuthenticated(req)) {
+    sendError(res, 401, 'PIN required. Please unlock the app.');
+    return true;
+  }
+
+  // Change 4-digit PIN (authenticated)
+  if (method === 'PUT' && pathname === '/api/auth/pin') {
+    const body = await readJsonBody(req);
+    updatePin(db, body.new_pin);
+    sendJson(res, 200, { updated: true });
+    return true;
+  }
+
   // Meta / Config
   if (method === 'GET' && pathname === '/api/meta') {
     sendJson(res, 200, {
       categories: CATEGORIES,
       bottle_types: BOTTLE_TYPES,
+      size_options: SIZE_OPTIONS,
       payment_modes: PAYMENT_MODES,
       settings: getSettings(db),
     });

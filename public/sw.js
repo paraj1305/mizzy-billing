@@ -2,7 +2,7 @@
 
 // Mizzy Kids Essentials Billing — Service Worker for installable PWA & fast shell caching.
 
-const CACHE_NAME = 'mizzy-billing-shell-v1';
+const CACHE_NAME = 'mizzy-billing-shell-v2';
 const APP_SHELL = [
   '/',
   '/index.html',

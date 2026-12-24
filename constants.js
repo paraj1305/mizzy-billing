@@ -19,6 +19,19 @@ const BOTTLE_TYPES = Object.freeze([
   'School Bottle',
 ]);
 
+const SIZE_OPTIONS = Object.freeze([
+  '1 Year',
+  '2 Years',
+  '3 Years',
+  '4 Years',
+  '5 Years',
+  '6 Years',
+  '7 Years',
+  '8 Years',
+  '9 Years',
+  '10 Years',
+]);
+
 const PAYMENT_MODES = Object.freeze([
   'UPI',
   'Cash',
@@ -46,6 +59,7 @@ const DEFAULT_SETTINGS = Object.freeze({
 module.exports = {
   CATEGORIES,
   BOTTLE_TYPES,
+  SIZE_OPTIONS,
   PAYMENT_MODES,
   DISCOUNT_TYPES,
   DEFAULT_SETTINGS,

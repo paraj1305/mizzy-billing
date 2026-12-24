@@ -642,7 +642,10 @@ function generateInvoicePdf(bill, settings) {
 
   bill.items.forEach((item, index) => {
     const titleLines = wrapText(item.product_title, cols.title.w - 10, 9.4, true);
-    const subLabel = item.bottle_type ? `Type: ${item.bottle_type}` : '';
+    const subParts = [];
+    if (item.bottle_type) subParts.push(item.bottle_type);
+    if (item.size) subParts.push(`Size: ${item.size}`);
+    const subLabel = subParts.join(' | ');
     const textLinesCount = Math.max(titleLines.length, subLabel ? 2 : 1);
     const rowH = Math.max(28, textLinesCount * 13 + 12);
 
@@ -1026,8 +1029,11 @@ function generateBillsReportPdf(bills, settings = {}, filterLabel = 'All Bills')
     bills.forEach((bill, index) => {
       const itemsText = (bill.items || [])
         .map((it) => {
-          const bt = it.bottle_type ? ` (${it.bottle_type})` : '';
-          return `${it.category}${bt} x${it.quantity}`;
+          const extras = [];
+          if (it.bottle_type) extras.push(it.bottle_type);
+          if (it.size) extras.push(it.size);
+          const extraStr = extras.length ? ` (${extras.join(', ')})` : '';
+          return `${it.category}${extraStr} x${it.quantity}`;
         })
         .join(', ');
       const itemLines = wrapText(itemsText || '-', 196, 8, false);

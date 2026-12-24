@@ -3,7 +3,7 @@ services:
     name: mizzy-kids-billing
     runtime: docker
     plan: free
-    healthCheckPath: /api/meta
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
