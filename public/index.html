@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mizzy Kids Essentials — Billing</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/logo.png" alt="Mizzy Kids Essentials" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name sr-only" id="header-stall-name">Mizzy Kids Essentials</span>
+          <span class="brand-event" id="header-event-name">Special 3-Day Kids Fair</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <button type="button" class="nav-tab is-active" data-nav="dashboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          Dashboard
+        </button>
+        <button type="button" class="nav-tab" data-nav="new-bill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          New Bill
+        </button>
+        <button type="button" class="nav-tab" data-nav="bills">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          Bills
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary icon-btn" id="open-settings-btn" title="Stall Settings" aria-label="Stall Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" aria-label="Sales Dashboard">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Dashboard</h1>
+          <p class="view-subtitle">Live sales summary saved directly in SQLite on this device.</p>
+        </div>
+        <div class="view-controls">
+          <label class="sr-only" for="dashboard-date-filter">Filter dashboard by date</label>
+          <select id="dashboard-date-filter" class="select">
+            <option value="">All Event Days</option>
+          </select>
+          <button type="button" class="btn btn-primary" data-go-new-bill>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Create Bill
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-card-highlight">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Sales</span>
+            <span class="kpi-icon" aria-hidden="true">₹</span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpi-total-revenue">₹0</div>
+          <div class="kpi-meta" id="kpi-avg-bill">Avg bill: ₹0</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Bills</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpi-total-bills">0</div>
+          <div class="kpi-meta" id="kpi-total-discounts">Discounts given: ₹0</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Items Sold</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpi-total-items">0</div>
+          <div class="kpi-meta">Across all categories</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Today's Sales</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpi-today-revenue">₹0</div>
+          <div class="kpi-meta" id="kpi-today-bills">0 bills today</div>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Sales by Category</h2>
+              <p class="card-subtitle">Bottom, Top, Night Suit, Pair &amp; Bottle</p>
+            </div>
+          </div>
+          <div id="dashboard-categories" class="metric-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Payment Mode Breakdown</h2>
+              <p class="card-subtitle">UPI, Cash &amp; Card collections</p>
+            </div>
+          </div>
+          <div id="dashboard-payments" class="metric-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Bottle Types Sold</h2>
+              <p class="card-subtitle">Breakdown of optional bottle designs</p>
+            </div>
+          </div>
+          <div id="dashboard-bottles" class="chip-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Day-by-Day Sales</h2>
+              <p class="card-subtitle">Track each stall event day</p>
+            </div>
+          </div>
+          <div id="dashboard-daily"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Recent Bills</h2>
+            <p class="card-subtitle">Quick PDF download for your latest customers</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="view-all-bills-btn">View All Bills</button>
+        </div>
+        <div id="dashboard-recent-bills"></div>
+      </article>
+    </section>
+
+    <!-- NEW / EDIT BILL VIEW -->
+    <section id="view-new-bill" class="is-hidden" aria-label="Create or Edit Bill">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title" id="bill-form-title">Create New Bill</h1>
+          <p class="view-subtitle">Add customer details and products, then save or generate PDF instantly.</p>
+        </div>
+        <div class="view-controls">
+          <button type="button" class="btn btn-secondary" id="reset-bill-form-btn">Clear Form</button>
+        </div>
+      </div>
+
+      <div id="edit-mode-banner" class="edit-banner is-hidden" role="status">
+        <span id="edit-mode-text">Editing invoice INV-0000</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="cancel-edit-btn">Cancel Edit</button>
+      </div>
+
+      <form id="bill-form" novalidate>
+        <div class="billing-layout">
+          <div class="billing-main">
+            <!-- Customer Details Card -->
+            <article class="card">
+              <div class="card-header">
+                <h2 class="card-title">Customer Details</h2>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="customer-name">
+                    Customer Name <span class="required-mark">*</span>
+                  </label>
+                  <input
+                    id="customer-name"
+                    name="customer_name"
+                    type="text"
+                    class="input"
+                    placeholder="e.g. Priya Sharma"
+                    maxlength="100"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="mobile-no">
+                    Mobile Number <span class="required-mark">*</span>
+                  </label>
+                  <input
+                    id="mobile-no"
+                    name="mobile_no"
+                    type="tel"
+                    class="input"
+                    placeholder="e.g. 9876543210"
+                    maxlength="18"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="bill-date">Bill Date</label>
+                  <input id="bill-date" name="bill_date" type="date" class="input" />
+                </div>
+
+                <div class="field">
+                  <span class="field-label">Payment Mode</span>
+                  <div class="pill-group" role="radiogroup" aria-label="Payment Mode" id="payment-mode-group"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Products Card -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Products</h2>
+                  <p class="card-subtitle">Select Bottle to unlock the optional bottle design dropdown.</p>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" id="add-item-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  Add Product
+                </button>
+              </div>
+              <div id="items-container" class="items-list"></div>
+            </article>
+          </div>
+
+          <!-- Summary Sidebar -->
+          <aside class="billing-summary">
+            <article class="card summary-card">
+              <div class="card-header">
+                <h2 class="card-title">Bill Summary</h2>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="discount-value">
+                  Discount <span class="optional-tag">(optional)</span>
+                </label>
+                <div class="discount-row">
+                  <label class="sr-only" for="discount-type">Discount type</label>
+                  <select id="discount-type" class="select">
+                    <option value="amount">₹ Flat</option>
+                    <option value="percent">% Off</option>
+                  </select>
+                  <input
+                    id="discount-value"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    class="input tabular-nums"
+                    placeholder="0"
+                    value="0"
+                  />
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="bill-notes">
+                  Notes <span class="optional-tag">(optional)</span>
+                </label>
+                <textarea
+                  id="bill-notes"
+                  class="textarea"
+                  placeholder="Gift wrap, size note, etc."
+                  maxlength="400"
+                ></textarea>
+              </div>
+
+              <div class="summary-lines">
+                <div class="summary-line">
+                  <span>Items</span>
+                  <span class="tabular-nums" id="summary-item-count">0</span>
+                </div>
+                <div class="summary-line">
+                  <span>Subtotal</span>
+                  <span class="tabular-nums" id="summary-subtotal">₹0.00</span>
+                </div>
+                <div class="summary-line summary-line-discount" id="summary-discount-row">
+                  <span>Discount</span>
+                  <span class="tabular-nums" id="summary-discount">- ₹0.00</span>
+                </div>
+              </div>
+
+              <div class="summary-total">
+                <span class="summary-total-label">Total Payable</span>
+                <span class="summary-total-value tabular-nums" id="summary-total">₹0.00</span>
+              </div>
+
+              <div class="summary-actions">
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="save-pdf-btn" data-action="save-pdf">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span id="save-pdf-btn-label">Save &amp; Generate PDF</span>
+                </button>
+                <button type="submit" class="btn btn-secondary btn-block" id="save-only-btn" data-action="save">
+                  Save Bill Only
+                </button>
+              </div>
+            </article>
+          </aside>
+        </div>
+      </form>
+    </section>
+
+    <!-- BILLS LIST VIEW -->
+    <section id="view-bills" class="is-hidden" aria-label="Bills List">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">All Bills</h1>
+          <p class="view-subtitle">Search, review, edit, or generate PDF invoices anytime.</p>
+        </div>
+        <div class="view-controls">
+          <div class="export-menu" id="export-menu">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              id="export-toggle-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="export-dropdown"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="export-dropdown is-hidden" id="export-dropdown" role="menu">
+              <button type="button" class="export-option" role="menuitem" data-export-format="excel">
+                <span class="export-badge export-badge-excel" aria-hidden="true">XLSX</span>
+                <span class="export-option-text">
+                  <span class="export-option-title">Export as Excel</span>
+                  <span class="export-option-desc">Summary &amp; itemized sheets</span>
+                </span>
+              </button>
+              <button type="button" class="export-option" role="menuitem" data-export-format="pdf">
+                <span class="export-badge export-badge-pdf" aria-hidden="true">PDF</span>
+                <span class="export-option-text">
+                  <span class="export-option-title">Export as PDF</span>
+                  <span class="export-option-desc">Pastel Mizzy sales report</span>
+                </span>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" data-go-new-bill>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Bill
+          </button>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="filter-bar">
+          <div class="field filter-search">
+            <label class="field-label" for="filter-search">Search</label>
+            <input
+              id="filter-search"
+              type="search"
+              class="input"
+              placeholder="Customer name, mobile, invoice #, or product..."
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="filter-category">Category</label>
+            <select id="filter-category" class="select">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="filter-payment">Payment Mode</label>
+            <select id="filter-payment" class="select">
+              <option value="">All Modes</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="filter-date">Date</label>
+            <input id="filter-date" type="date" class="input" />
+          </div>
+
+          <button type="button" class="btn btn-ghost" id="clear-filters-btn">Reset</button>
+        </div>
+
+        <div id="bills-list-content"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button type="button" class="mobile-nav-btn is-active" data-nav="dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7"></rect>
+        <rect x="14" y="3" width="7" height="7"></rect>
+        <rect x="14" y="14" width="7" height="7"></rect>
+        <rect x="3" y="14" width="7" height="7"></rect>
+      </svg>
+      Dashboard
+    </button>
+    <button type="button" class="mobile-nav-btn" data-nav="new-bill">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      New Bill
+    </button>
+    <button type="button" class="mobile-nav-btn" data-nav="bills">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
+      Bills
+    </button>
+  </nav>
+
+  <!-- View / Print Bill Modal -->
+  <div id="view-bill-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="view-bill-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="view-bill-title">Invoice Preview</h2>
+        <button type="button" class="btn btn-ghost icon-btn" data-close-modal="view-bill-modal" aria-label="Close invoice preview">✕</button>
+      </div>
+      <div class="modal-body" id="view-bill-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="view-bill-modal">Close</button>
+        <button type="button" class="btn btn-secondary" id="print-bill-btn">Print</button>
+        <button type="button" class="btn btn-primary" id="download-modal-pdf-btn">Download PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settings-title">Stall Settings</h2>
+        <button type="button" class="btn btn-ghost icon-btn" data-close-modal="settings-modal" aria-label="Close settings">✕</button>
+      </div>
+      <form id="settings-form">
+        <div class="modal-body">
+          <div class="field">
+            <label class="field-label" for="setting-stall-name">Stall / Shop Name <span class="required-mark">*</span></label>
+            <input id="setting-stall-name" type="text" class="input" required maxlength="80" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="setting-event-name">Tagline / Product Lineup</label>
+            <input id="setting-event-name" type="text" class="input" maxlength="100" placeholder="Clothes | Water Bottles | Lunch Boxes | Ethnic Wear" />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label class="field-label" for="setting-phone">WhatsApp / Phone</label>
+              <input id="setting-phone" type="tel" class="input" maxlength="24" placeholder="8758449262" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="setting-prefix">Invoice Prefix</label>
+              <input id="setting-prefix" type="text" class="input" maxlength="10" placeholder="INV" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label class="field-label" for="setting-website">Website</label>
+              <input id="setting-website" type="text" class="input" maxlength="80" placeholder="www.themizzy.com" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="setting-instagram">Instagram Handle</label>
+              <input id="setting-instagram" type="text" class="input" maxlength="60" placeholder="@HEYMIZZY" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="setting-address">Stall No. / Venue Address</label>
+            <input id="setting-address" type="text" class="input" maxlength="120" placeholder="e.g. Stall #14, City Expo Ground" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="setting-footer">PDF Footer Note</label>
+            <input id="setting-footer" type="text" class="input" maxlength="140" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="settings-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-settings-btn">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="delete-title">Delete Bill?</h2>
+        <button type="button" class="btn btn-ghost icon-btn" data-close-modal="delete-modal" aria-label="Close confirmation">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-message">Are you sure you want to permanently delete this bill?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="delete-modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Keep live event sales database out of Git so code pushes never overwrite bills
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+node_modules/
+.DS_Store
+Thumbs.db

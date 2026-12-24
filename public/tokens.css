@@ -1,0 +1,105 @@
+/* Centralized Design Tokens — Mizzy Kids Essentials visiting card theme. */
+
+:root {
+  /* Brand & Visiting Card Palette */
+  --color-brand: #6e4e37;
+  --color-brand-hover: #583d2a;
+  --color-brand-active: #452f20;
+  --color-brand-soft: #f6eee4;
+  --color-brand-border: #dfc9b0;
+
+  --color-accent: #e08261;
+  --color-accent-hover: #c96c4c;
+  --color-accent-soft: #fdede7;
+
+  /* Pastel Rainbow Letter Accents (m-i-z-z-y) */
+  --color-pastel-sage: #98b276;
+  --color-pastel-honey: #f1bc59;
+  --color-pastel-peach: #ec9273;
+  --color-pastel-lavender: #ab97c6;
+  --color-pastel-sky: #79b6d5;
+
+  /* Warm Cream Neutrals */
+  --color-bg: #faf4ec;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7efe4;
+  --color-surface-hover: #f1e6d8;
+
+  --color-text: #4c3525;
+  --color-text-secondary: #7e6452;
+  --color-text-muted: #9a8372;
+  --color-text-inverse: #ffffff;
+
+  --color-border: #e7d9c7;
+  --color-border-strong: #c9a984;
+
+  /* Semantic Status Colors */
+  --color-success: #3e7a4f;
+  --color-success-soft: #edf4e8;
+  --color-danger: #b84231;
+  --color-danger-hover: #9b3526;
+  --color-danger-soft: #fcece9;
+  --color-warning: #9e6a12;
+  --color-warning-soft: #fdf4e0;
+  --color-info: #2f6c8c;
+  --color-info-soft: #eaf4f9;
+
+  /* Category Badge Colors (matched to pastel mizzy letters) */
+  --color-cat-bottom-bg: #eaf4f9;
+  --color-cat-bottom-text: #2c6583;
+  --color-cat-top-bg: #fdede7;
+  --color-cat-top-text: #a74a2b;
+  --color-cat-night-bg: #f2edf8;
+  --color-cat-night-text: #5a4478;
+  --color-cat-pair-bg: #fdf5e3;
+  --color-cat-pair-text: #8c6314;
+  --color-cat-bottle-bg: #edf4e6;
+  --color-cat-bottle-text: #49622f;
+
+  /* Focus Ring */
+  --color-focus-ring: rgba(110, 78, 55, 0.22);
+  --color-overlay: rgba(58, 40, 27, 0.48);
+
+  /* Typography */
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Border Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.9375rem;
+  --radius-xl: 1.125rem;
+  --radius-pill: 9999px;
+
+  /* Elevation Shadows */
+  --shadow-sm: 0 1px 2px rgba(76, 53, 37, 0.05);
+  --shadow-md: 0 4px 16px rgba(76, 53, 37, 0.09);
+  --shadow-lg: 0 18px 44px rgba(76, 53, 37, 0.18);
+
+  /* Layout */
+  --container-max: 1180px;
+  --topbar-height: 68px;
+  --mobile-nav-height: 64px;
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms ease;
+}
