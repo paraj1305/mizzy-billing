@@ -4,10 +4,10 @@
 
 const state = {
   view: 'dashboard',
-  categories: ['Bottom', 'Top', 'Night Suit', 'Pair', 'Bottle'],
-  bottleTypes: ['Elephant', 'Sheep', 'Panda', 'Mug', 'Tumbler', 'Coffee Mug', '250 ml', 'School Bottle'],
-  sizeOptions: ['1 Year', '2 Years', '3 Years', '4 Years', '5 Years', '6 Years', '7 Years', '8 Years', '9 Years', '10 Years'],
-  paymentModes: ['UPI', 'Cash', 'Card'],
+  categories: ['Bottom', 'Top', 'Night Suit', 'Pair', 'Bottle', 'Lunch Box', 'Milk Bottle'],
+  bottleTypes: ['Elephant', 'Sheep', 'Panda', 'Tumbler', 'Coffee Mug', '250 ml', 'School Bottle'],
+  sizeOptions: ['1-2 Year', '2-3 Years', '3-4 Years', '4-5 Years', '5-6 Years', '6-7 Years', '7-8 Years', '8-9 Years', '9-10 Years', '10-11 Years'],
+  paymentModes: ['UPI', 'Cash'],
   authenticated: false,
   settings: {
     stall_name: 'Mizzy Kids Essentials',
@@ -22,7 +22,8 @@ const state = {
   },
   editingBillId: null,
   editingInvoiceNo: null,
-  submitAction: 'save-pdf',
+  editingBillDate: null,
+  discountVisible: false,
   activeModalBillId: null,
   pendingDeleteBillId: null,
   bills: [],
@@ -554,25 +555,12 @@ function createItemRowElement(initial = {}) {
     </div>
 
     <div class="item-fields">
-      <div class="field item-field-title">
-        <label class="field-label" for="${rowUid}-title">Product Title <span class="required-mark">*</span></label>
-        <input
-          id="${rowUid}-title"
-          type="text"
-          class="input"
-          data-field="product_title"
-          placeholder="e.g. Cotton Printed Tee / Panda Sipper"
-          maxlength="120"
-          value="${escapeHtml(initial.product_title || '')}"
-          required
-        />
-      </div>
-
       <div class="field item-field-category">
         <label class="field-label" for="${rowUid}-cat">Category <span class="required-mark">*</span></label>
         <select id="${rowUid}-cat" class="select" data-field="category">
           ${categoryOptions}
         </select>
+        <p class="field-error is-hidden" data-error-for="category" role="alert"></p>
       </div>
 
       <div class="field item-field-size">
@@ -580,6 +568,7 @@ function createItemRowElement(initial = {}) {
         <select id="${rowUid}-size" class="select" data-field="size">
           ${sizeOptionsHtml}
         </select>
+        <p class="field-error is-hidden" data-error-for="size" role="alert"></p>
       </div>
 
       <div class="field">
@@ -595,6 +584,7 @@ function createItemRowElement(initial = {}) {
           value="${escapeHtml(initial.quantity ?? 1)}"
           required
         />
+        <p class="field-error is-hidden" data-error-for="quantity" role="alert"></p>
       </div>
 
       <div class="field">
@@ -610,6 +600,7 @@ function createItemRowElement(initial = {}) {
           value="${escapeHtml(initial.unit_price ?? '')}"
           required
         />
+        <p class="field-error is-hidden" data-error-for="unit_price" role="alert"></p>
       </div>
     </div>
 
@@ -619,6 +610,7 @@ function createItemRowElement(initial = {}) {
         <select id="${rowUid}-bottle" class="select" data-field="bottle_type">
           ${bottleOptions}
         </select>
+        <p class="field-error is-hidden" data-error-for="bottle_type" role="alert"></p>
       </div>
     </div>
 
@@ -641,16 +633,37 @@ function refreshItemRowNumbersAndButtons() {
   });
 }
 
-function addItemRow(initial = {}, focusTitle = false) {
+function addItemRow(initial = {}, focusCategory = false) {
   const container = document.getElementById('items-container');
   const row = createItemRowElement(initial);
   container.appendChild(row);
   refreshItemRowNumbersAndButtons();
   recalculateSummary();
-  if (focusTitle) {
-    const titleInput = row.querySelector('[data-field="product_title"]');
-    if (titleInput) titleInput.focus();
+  if (focusCategory) {
+    const catSelect = row.querySelector('[data-field="category"]');
+    if (catSelect) catSelect.focus();
   }
+}
+
+function setDiscountPanelVisible(visible) {
+  state.discountVisible = Boolean(visible);
+  const panel = document.getElementById('discount-field-panel');
+  const btn = document.getElementById('toggle-discount-btn');
+  panel.classList.toggle('is-hidden', !state.discountVisible);
+  btn.setAttribute('aria-expanded', state.discountVisible ? 'true' : 'false');
+  btn.textContent = state.discountVisible ? '− Remove Discount' : '+ Add Discount';
+  btn.classList.toggle('btn-danger-soft', state.discountVisible);
+  btn.classList.toggle('btn-soft', !state.discountVisible);
+  if (!state.discountVisible) {
+    document.getElementById('discount-type').value = 'amount';
+    document.getElementById('discount-value').value = '0';
+    setControlError(
+      document.getElementById('discount-value'),
+      document.getElementById('error-discount-value'),
+      ''
+    );
+  }
+  recalculateSummary();
 }
 
 function recalculateSummary() {
@@ -685,42 +698,212 @@ function recalculateSummary() {
   document.getElementById('summary-total').textContent = formatMoney(total);
 }
 
+function setControlError(inputEl, errorEl, message) {
+  if (!errorEl) return;
+  if (message) {
+    errorEl.textContent = message;
+    errorEl.classList.remove('is-hidden');
+    if (inputEl) {
+      inputEl.classList.add('is-invalid');
+      inputEl.setAttribute('aria-invalid', 'true');
+    }
+  } else {
+    errorEl.textContent = '';
+    errorEl.classList.add('is-hidden');
+    if (inputEl) {
+      inputEl.classList.remove('is-invalid');
+      inputEl.removeAttribute('aria-invalid');
+    }
+  }
+}
+
+function clearAllBillErrors() {
+  setControlError(
+    document.getElementById('customer-name'),
+    document.getElementById('error-customer-name'),
+    ''
+  );
+  setControlError(
+    document.getElementById('mobile-no'),
+    document.getElementById('error-mobile-no'),
+    ''
+  );
+  setControlError(
+    document.getElementById('discount-value'),
+    document.getElementById('error-discount-value'),
+    ''
+  );
+  setControlError(null, document.getElementById('error-bill-form'), '');
+
+  document.querySelectorAll('#items-container .item-card').forEach((row) => {
+    ['category', 'size', 'quantity', 'unit_price', 'bottle_type'].forEach((field) => {
+      setControlError(
+        row.querySelector(`[data-field="${field}"]`),
+        row.querySelector(`[data-error-for="${field}"]`),
+        ''
+      );
+    });
+  });
+}
+
+function validateBillFormClient() {
+  clearAllBillErrors();
+  let firstInvalid = null;
+  let hasErrors = false;
+
+  const mark = (inputEl, errorEl, message) => {
+    setControlError(inputEl, errorEl, message);
+    hasErrors = true;
+    if (!firstInvalid && inputEl) firstInvalid = inputEl;
+  };
+
+  const nameEl = document.getElementById('customer-name');
+  const nameVal = nameEl.value.trim();
+  if (!nameVal) {
+    mark(nameEl, document.getElementById('error-customer-name'), 'Customer name is required.');
+  } else if (nameVal.length > 100) {
+    mark(nameEl, document.getElementById('error-customer-name'), 'Customer name must be under 100 characters.');
+  }
+
+  const mobileEl = document.getElementById('mobile-no');
+  const mobileVal = mobileEl.value.trim();
+  if (!mobileVal) {
+    mark(mobileEl, document.getElementById('error-mobile-no'), 'Mobile number is required.');
+  } else if (!/^[0-9+\-\s()]{7,18}$/.test(mobileVal)) {
+    mark(mobileEl, document.getElementById('error-mobile-no'), 'Please enter a valid mobile number (7 to 18 digits).');
+  }
+
+  const rows = Array.from(document.querySelectorAll('#items-container .item-card'));
+  let subtotal = 0;
+
+  rows.forEach((row) => {
+    const catEl = row.querySelector('[data-field="category"]');
+    if (!state.categories.includes(catEl.value)) {
+      mark(catEl, row.querySelector('[data-error-for="category"]'), 'Please select a valid category.');
+    }
+
+    const qtyEl = row.querySelector('[data-field="quantity"]');
+    const qtyRaw = qtyEl.value.trim();
+    const qtyNum = Number(qtyRaw);
+    if (!qtyRaw || !Number.isInteger(qtyNum) || qtyNum < 1 || qtyNum > 999) {
+      mark(qtyEl, row.querySelector('[data-error-for="quantity"]'), 'Enter qty 1 to 999.');
+    }
+
+    const priceEl = row.querySelector('[data-field="unit_price"]');
+    const priceRaw = priceEl.value.trim();
+    const priceNum = Number(priceRaw);
+    if (priceRaw === '' || !Number.isFinite(priceNum) || priceNum < 0 || priceNum > 1000000) {
+      mark(priceEl, row.querySelector('[data-error-for="unit_price"]'), 'Enter a valid price.');
+    } else if (Number.isInteger(qtyNum) && qtyNum >= 1) {
+      subtotal += qtyNum * priceNum;
+    }
+  });
+
+  if (state.discountVisible) {
+    const discType = document.getElementById('discount-type').value;
+    const discEl = document.getElementById('discount-value');
+    const discRaw = discEl.value.trim();
+    const discNum = Number(discRaw === '' ? 0 : discRaw);
+    if (!Number.isFinite(discNum) || discNum < 0) {
+      mark(discEl, document.getElementById('error-discount-value'), 'Discount must be 0 or higher.');
+    } else if (discType === 'percent' && discNum > 100) {
+      mark(discEl, document.getElementById('error-discount-value'), 'Discount % cannot exceed 100%.');
+    } else if (discType === 'amount' && discNum > subtotal) {
+      mark(discEl, document.getElementById('error-discount-value'), 'Discount cannot exceed subtotal.');
+    }
+  }
+
+  if (firstInvalid) {
+    firstInvalid.focus();
+  }
+
+  return !hasErrors;
+}
+
+function applyServerBillErrorInline(message) {
+  const text = String(message || 'Could not save bill. Please check the form.');
+  const lower = text.toLowerCase();
+
+  // Check item-level error: "Item #2: ..."
+  const itemMatch = text.match(/^Item\s+#(\d+):\s*(.+)$/i);
+  if (itemMatch) {
+    const idx = Number(itemMatch[1]) - 1;
+    const reason = itemMatch[2];
+    const row = document.querySelectorAll('#items-container .item-card')[idx];
+    if (row) {
+      let field = 'category';
+      if (/quantity|qty/i.test(reason)) field = 'quantity';
+      else if (/price/i.test(reason)) field = 'unit_price';
+      else if (/bottle/i.test(reason)) field = 'bottle_type';
+      else if (/size/i.test(reason)) field = 'size';
+      const inputEl = row.querySelector(`[data-field="${field}"]`);
+      setControlError(inputEl, row.querySelector(`[data-error-for="${field}"]`), reason);
+      if (inputEl) inputEl.focus();
+      return;
+    }
+  }
+
+  if (lower.includes('customer name')) {
+    const el = document.getElementById('customer-name');
+    setControlError(el, document.getElementById('error-customer-name'), text);
+    el.focus();
+    return;
+  }
+  if (lower.includes('mobile')) {
+    const el = document.getElementById('mobile-no');
+    setControlError(el, document.getElementById('error-mobile-no'), text);
+    el.focus();
+    return;
+  }
+  if (lower.includes('discount')) {
+    const el = document.getElementById('discount-value');
+    setControlError(el, document.getElementById('error-discount-value'), text);
+    el.focus();
+    return;
+  }
+
+  setControlError(null, document.getElementById('error-bill-form'), text);
+}
+
 function resetBillForm() {
   state.editingBillId = null;
   state.editingInvoiceNo = null;
+  state.editingBillDate = null;
 
   document.getElementById('bill-form').reset();
-  document.getElementById('bill-date').value = getTodayDateStr();
-  document.getElementById('discount-type').value = 'amount';
-  document.getElementById('discount-value').value = '0';
-  document.getElementById('bill-notes').value = '';
+  setDiscountPanelVisible(false);
 
   const firstPayRadio = document.querySelector('input[name="payment_mode"]');
   if (firstPayRadio) firstPayRadio.checked = true;
 
   document.getElementById('bill-form-title').textContent = 'Create New Bill';
   document.getElementById('edit-mode-banner').classList.add('is-hidden');
-  document.getElementById('save-pdf-btn-label').textContent = 'Save & Generate PDF';
-  document.getElementById('save-only-btn').textContent = 'Save Bill Only';
+  document.getElementById('save-only-btn').textContent = 'Save Bill';
 
   const container = document.getElementById('items-container');
   container.innerHTML = '';
   addItemRow();
+  clearAllBillErrors();
 }
 
 function loadBillIntoEditor(bill) {
   state.editingBillId = bill.id;
   state.editingInvoiceNo = bill.invoice_no;
+  state.editingBillDate = bill.bill_date || getTodayDateStr();
 
   document.getElementById('customer-name').value = bill.customer_name;
   document.getElementById('mobile-no').value = bill.mobile_no;
-  document.getElementById('bill-date').value = bill.bill_date || getTodayDateStr();
   document.getElementById('discount-type').value = bill.discount_type || 'amount';
   document.getElementById('discount-value').value = bill.discount_value || 0;
-  document.getElementById('bill-notes').value = bill.notes || '';
+  setDiscountPanelVisible(Number(bill.discount_value || 0) > 0);
 
   const payRadio = document.querySelector(`input[name="payment_mode"][value="${bill.payment_mode}"]`);
-  if (payRadio) payRadio.checked = true;
+  if (payRadio) {
+    payRadio.checked = true;
+  } else {
+    const firstPayRadio = document.querySelector('input[name="payment_mode"]');
+    if (firstPayRadio) firstPayRadio.checked = true;
+  }
 
   const container = document.getElementById('items-container');
   container.innerHTML = '';
@@ -730,7 +913,6 @@ function loadBillIntoEditor(bill) {
   document.getElementById('bill-form-title').textContent = `Edit Bill ${bill.invoice_no}`;
   document.getElementById('edit-mode-text').textContent = `Editing invoice ${bill.invoice_no} — changes update the saved SQLite record.`;
   document.getElementById('edit-mode-banner').classList.remove('is-hidden');
-  document.getElementById('save-pdf-btn-label').textContent = 'Update & Generate PDF';
   document.getElementById('save-only-btn').textContent = 'Update Bill';
 
   recalculateSummary();
@@ -744,7 +926,7 @@ function collectBillPayload() {
     const bottleVal = row.querySelector('[data-field="bottle_type"]').value;
     const sizeVal = row.querySelector('[data-field="size"]').value;
     return {
-      product_title: row.querySelector('[data-field="product_title"]').value.trim(),
+      product_title: category === 'Bottle' && bottleVal ? `${category} - ${bottleVal}` : category,
       category,
       bottle_type: category === 'Bottle' && bottleVal ? bottleVal : null,
       size: sizeVal || null,
@@ -756,23 +938,24 @@ function collectBillPayload() {
   return {
     customer_name: document.getElementById('customer-name').value.trim(),
     mobile_no: document.getElementById('mobile-no').value.trim(),
-    bill_date: document.getElementById('bill-date').value || getTodayDateStr(),
+    bill_date: state.editingBillDate || getTodayDateStr(),
     payment_mode: payRadio ? payRadio.value : 'UPI',
-    discount_type: document.getElementById('discount-type').value,
-    discount_value: Number(document.getElementById('discount-value').value || 0),
-    notes: document.getElementById('bill-notes').value.trim(),
+    discount_type: state.discountVisible ? document.getElementById('discount-type').value : 'amount',
+    discount_value: state.discountVisible ? Number(document.getElementById('discount-value').value || 0) : 0,
+    notes: '',
     items,
   };
 }
 
 async function handleBillSubmit(event) {
   event.preventDefault();
-  const submitterAction = event.submitter?.dataset?.action || state.submitAction || 'save-pdf';
+  if (!validateBillFormClient()) {
+    return;
+  }
+
   const payload = collectBillPayload();
 
-  const savePdfBtn = document.getElementById('save-pdf-btn');
   const saveOnlyBtn = document.getElementById('save-only-btn');
-  savePdfBtn.disabled = true;
   saveOnlyBtn.disabled = true;
 
   try {
@@ -798,10 +981,6 @@ async function handleBillSubmit(event) {
       'success'
     );
 
-    if (submitterAction === 'save-pdf') {
-      triggerPdfDownload(savedBill.id);
-    }
-
     resetBillForm();
     if (wasEditing) {
       switchView('bills');
@@ -812,9 +991,8 @@ async function handleBillSubmit(event) {
       }
     }
   } catch (err) {
-    showToast(err.message, 'error');
+    applyServerBillErrorInline(err.message);
   } finally {
-    savePdfBtn.disabled = false;
     saveOnlyBtn.disabled = false;
   }
 }
@@ -1124,11 +1302,12 @@ function bindEvents() {
 
   // Bill form controls
   document.getElementById('bill-form').addEventListener('submit', handleBillSubmit);
-  document.getElementById('save-pdf-btn').addEventListener('click', () => {
-    state.submitAction = 'save-pdf';
-  });
-  document.getElementById('save-only-btn').addEventListener('click', () => {
-    state.submitAction = 'save';
+  document.getElementById('toggle-discount-btn').addEventListener('click', () => {
+    setDiscountPanelVisible(!state.discountVisible);
+    if (state.discountVisible) {
+      const discInput = document.getElementById('discount-value');
+      if (discInput) discInput.focus();
+    }
   });
   document.getElementById('add-item-btn').addEventListener('click', () => addItemRow({}, true));
   document.getElementById('reset-bill-form-btn').addEventListener('click', () => {
@@ -1140,29 +1319,56 @@ function bindEvents() {
     switchView('bills');
   });
 
-  // Dynamic item row updates (Bottle conditional dropdown + live totals)
+  // Clear inline field error immediately as user fixes a field
+  document.getElementById('customer-name').addEventListener('input', (event) => {
+    setControlError(event.target, document.getElementById('error-customer-name'), '');
+    setControlError(null, document.getElementById('error-bill-form'), '');
+  });
+  document.getElementById('mobile-no').addEventListener('input', (event) => {
+    setControlError(event.target, document.getElementById('error-mobile-no'), '');
+    setControlError(null, document.getElementById('error-bill-form'), '');
+  });
+
+  // Dynamic item row updates (Bottle conditional dropdown + live totals + clear inline error)
   const itemsContainer = document.getElementById('items-container');
   itemsContainer.addEventListener('change', (event) => {
-    if (event.target.dataset.field === 'category') {
-      const row = event.target.closest('.item-card');
+    const field = event.target.dataset.field;
+    const row = event.target.closest('.item-card');
+    if (field && row) {
+      setControlError(event.target, row.querySelector(`[data-error-for="${field}"]`), '');
+    }
+    if (field === 'category') {
       const isBottle = event.target.value === 'Bottle';
       const wrapper = row.querySelector('[data-bottle-wrapper]');
       wrapper.classList.toggle('is-hidden', !isBottle);
       if (!isBottle) {
-        row.querySelector('[data-field="bottle_type"]').value = '';
+        const bottleSelect = row.querySelector('[data-field="bottle_type"]');
+        bottleSelect.value = '';
+        setControlError(bottleSelect, row.querySelector('[data-error-for="bottle_type"]'), '');
       }
     }
     recalculateSummary();
   });
 
   itemsContainer.addEventListener('input', (event) => {
-    if (event.target.dataset.field === 'quantity' || event.target.dataset.field === 'unit_price') {
+    const field = event.target.dataset.field;
+    const row = event.target.closest('.item-card');
+    if (field && row) {
+      setControlError(event.target, row.querySelector(`[data-error-for="${field}"]`), '');
+    }
+    if (field === 'quantity' || field === 'unit_price') {
       recalculateSummary();
     }
   });
 
-  document.getElementById('discount-type').addEventListener('change', recalculateSummary);
-  document.getElementById('discount-value').addEventListener('input', recalculateSummary);
+  document.getElementById('discount-type').addEventListener('change', () => {
+    setControlError(document.getElementById('discount-value'), document.getElementById('error-discount-value'), '');
+    recalculateSummary();
+  });
+  document.getElementById('discount-value').addEventListener('input', (event) => {
+    setControlError(event.target, document.getElementById('error-discount-value'), '');
+    recalculateSummary();
+  });
 
   // Bills filters
   document.getElementById('filter-search').addEventListener('input', () => {

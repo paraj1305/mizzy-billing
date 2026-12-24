@@ -172,7 +172,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Payment Mode Breakdown</h2>
-              <p class="card-subtitle">UPI, Cash &amp; Card collections</p>
+              <p class="card-subtitle">UPI &amp; Cash collections</p>
             </div>
           </div>
           <div id="dashboard-payments" class="metric-list"></div>
@@ -216,7 +216,7 @@
       <div class="view-header">
         <div>
           <h1 class="view-title" id="bill-form-title">Create New Bill</h1>
-          <p class="view-subtitle">Add customer details and products, then save or generate PDF instantly.</p>
+          <p class="view-subtitle">Add customer details and products, then save the bill instantly.</p>
         </div>
         <div class="view-controls">
           <button type="button" class="btn btn-secondary" id="reset-bill-form-btn">Clear Form</button>
@@ -248,8 +248,10 @@
                     class="input"
                     placeholder="e.g. Priya Sharma"
                     maxlength="100"
+                    aria-describedby="error-customer-name"
                     required
                   />
+                  <p class="field-error is-hidden" id="error-customer-name" role="alert"></p>
                 </div>
 
                 <div class="field">
@@ -263,16 +265,13 @@
                     class="input"
                     placeholder="e.g. 9876543210"
                     maxlength="18"
+                    aria-describedby="error-mobile-no"
                     required
                   />
+                  <p class="field-error is-hidden" id="error-mobile-no" role="alert"></p>
                 </div>
 
-                <div class="field">
-                  <label class="field-label" for="bill-date">Bill Date</label>
-                  <input id="bill-date" name="bill_date" type="date" class="input" />
-                </div>
-
-                <div class="field">
+                <div class="field form-span-2">
                   <span class="field-label">Payment Mode</span>
                   <div class="pill-group" role="radiogroup" aria-label="Payment Mode" id="payment-mode-group"></div>
                 </div>
@@ -305,10 +304,14 @@
                 <h2 class="card-title">Bill Summary</h2>
               </div>
 
-              <div class="field">
-                <label class="field-label" for="discount-value">
-                  Discount <span class="optional-tag">(optional)</span>
-                </label>
+              <div class="discount-toggle-wrap">
+                <button type="button" class="btn btn-soft btn-sm" id="toggle-discount-btn" aria-expanded="false" aria-controls="discount-field-panel">
+                  + Add Discount
+                </button>
+              </div>
+
+              <div class="field is-hidden" id="discount-field-panel">
+                <label class="field-label" for="discount-value">Discount</label>
                 <div class="discount-row">
                   <label class="sr-only" for="discount-type">Discount type</label>
                   <select id="discount-type" class="select">
@@ -323,20 +326,10 @@
                     class="input tabular-nums"
                     placeholder="0"
                     value="0"
+                    aria-describedby="error-discount-value"
                   />
                 </div>
-              </div>
-
-              <div class="field">
-                <label class="field-label" for="bill-notes">
-                  Notes <span class="optional-tag">(optional)</span>
-                </label>
-                <textarea
-                  id="bill-notes"
-                  class="textarea"
-                  placeholder="Gift wrap, size note, etc."
-                  maxlength="400"
-                ></textarea>
+                <p class="field-error is-hidden" id="error-discount-value" role="alert"></p>
               </div>
 
               <div class="summary-lines">
@@ -360,16 +353,9 @@
               </div>
 
               <div class="summary-actions">
-                <button type="submit" class="btn btn-primary btn-lg btn-block" id="save-pdf-btn" data-action="save-pdf">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                  </svg>
-                  <span id="save-pdf-btn-label">Save &amp; Generate PDF</span>
-                </button>
-                <button type="submit" class="btn btn-secondary btn-block" id="save-only-btn" data-action="save">
-                  Save Bill Only
+                <p class="field-error is-hidden" id="error-bill-form" role="alert"></p>
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="save-only-btn" data-action="save">
+                  Save Bill
                 </button>
               </div>
             </article>
@@ -440,7 +426,7 @@
               id="filter-search"
               type="search"
               class="input"
-              placeholder="Customer name, mobile, invoice #, or product..."
+              placeholder="Customer name, mobile, invoice #, or category..."
             />
           </div>
 

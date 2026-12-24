@@ -269,16 +269,14 @@ function normalizeAndValidateBill(payload) {
   const items = [];
   rawItems.forEach((raw, idx) => {
     const rowNo = idx + 1;
-    const productTitle = String(raw.product_title ?? '').trim();
+    let productTitle = String(raw.product_title ?? '').trim();
     const category = String(raw.category ?? '').trim();
     let bottleType = raw.bottle_type ? String(raw.bottle_type).trim() : null;
     let size = raw.size ? String(raw.size).trim() : null;
     const quantity = Number.parseInt(raw.quantity, 10);
     const unitPrice = Number(raw.unit_price);
 
-    if (!productTitle) {
-      errors.push(`Item #${rowNo}: Product title is required.`);
-    } else if (productTitle.length > 120) {
+    if (productTitle.length > 120) {
       errors.push(`Item #${rowNo}: Product title must be under 120 characters.`);
     }
 
@@ -295,6 +293,10 @@ function normalizeAndValidateBill(payload) {
       }
     } else {
       bottleType = null;
+    }
+
+    if (!productTitle) {
+      productTitle = bottleType ? `${category} - ${bottleType}` : category;
     }
 
     if (size) {
@@ -590,12 +592,13 @@ function listBills(db, filters = {}) {
         SELECT 1 FROM bill_items bi2
         WHERE bi2.bill_id = b.id AND (
           bi2.product_title LIKE ? OR
+          bi2.category LIKE ? OR
           COALESCE(bi2.bottle_type, '') LIKE ? OR
           COALESCE(bi2.size, '') LIKE ?
         )
       )
     )`);
-    params.push(q, q, q, q, q, q);
+    params.push(q, q, q, q, q, q, q);
   }
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';

@@ -36,7 +36,6 @@ const SIZE_OPTIONS = Object.freeze([
 const PAYMENT_MODES = Object.freeze([
   'UPI',
   'Cash',
-  'Card',
 ]);
 
 const DISCOUNT_TYPES = Object.freeze([
